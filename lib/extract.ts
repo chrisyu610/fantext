@@ -1,10 +1,5 @@
 export const NOVEL_TAGS: Record<string, number> = {
   推薦: 3,
-  嘗毒: 2,
-  嚐毒: 2,
-  劇毒: 2,
-  有毒: 2,
-  毒發: 2,
   心得: 2,
   書評: 2,
   討論: 2,
@@ -12,7 +7,7 @@ export const NOVEL_TAGS: Record<string, number> = {
 };
 
 /** Tags whose title is expected to be "[tag] <novel name> ..." */
-const NAME_FIRST_TAGS = new Set(["推薦", "嘗毒", "嚐毒", "劇毒", "有毒", "毒發", "實況", "心得", "書評"]);
+const NAME_FIRST_TAGS = new Set(["推薦", "實況", "心得", "書評"]);
 
 export function parseTitle(raw: string): { tag: string; body: string } | null {
   const m = raw.replace(/^(?:Re:\s*)+/i, "").match(/^\s*\[([^\]]+)\]\s*(.*)$/);

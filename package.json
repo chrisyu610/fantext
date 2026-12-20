@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4817",
+    "dev": "next dev -p 4860",
     "build": "next build",
-    "start": "next start -p 4817",
+    "build:pages": "node scripts/build-github-pages.mjs",
+    "start": "next start -p 4860",
     "lint": "eslint",
     "crawl": "tsx scripts/crawl.ts && tsx scripts/build-data.ts",
     "build-data": "tsx scripts/build-data.ts"

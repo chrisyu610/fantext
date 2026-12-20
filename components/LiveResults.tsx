@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isStaticSite, withBasePath } from "@/lib/rank";
 
 interface LivePost {
   aid: string;
@@ -11,19 +12,40 @@ interface LivePost {
   url: string;
 }
 
+const PTTWEB_SEARCH = "https://www.pttweb.cc/bbs/CFantasy/search/t/";
+
 export function LiveResults({ query }: { query: string }) {
+  const staticSite = isStaticSite();
   const [state, setState] = useState<{ q: string; posts: LivePost[]; error?: string } | null>(null);
 
   useEffect(() => {
+    if (staticSite) return;
     const ctrl = new AbortController();
-    fetch(`/api/live-search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal })
+    fetch(withBasePath(`/api/live-search?q=${encodeURIComponent(query)}`), { signal: ctrl.signal })
       .then((r) => r.json())
       .then((d) => setState({ q: query, posts: d.posts ?? [], error: d.error }))
       .catch((e) => {
         if (e.name !== "AbortError") setState({ q: query, posts: [], error: "即時搜尋暫時無法使用" });
       });
     return () => ctrl.abort();
-  }, [query]);
+  }, [query, staticSite]);
+
+  if (staticSite) {
+    return (
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">PTT 看板即時搜尋</h2>
+        <p className="mt-1 text-sm text-muted">GitHub Pages 無法代為查詢看板，可改到鏡像站搜尋尚未進榜的新書。</p>
+        <a
+          href={`${PTTWEB_SEARCH}${encodeURIComponent(query)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex rounded-xl border border-border bg-card px-4 py-3 text-sm transition hover:border-accent hover:text-accent"
+        >
+          在 pttweb 搜尋「{query}」↗
+        </a>
+      </section>
+    );
+  }
 
   const loading = !state || state.q !== query;
 

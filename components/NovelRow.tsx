@@ -1,8 +1,36 @@
 import Link from "next/link";
-import type { RankedNovel } from "@/lib/types";
+import type { Board, RankedNovel } from "@/lib/types";
 import { timeAgo } from "./format";
 
-export function NovelRow({ novel, rank, max, now }: { novel: RankedNovel; rank?: number; max: number; now: number }) {
+function subtitle(novel: RankedNovel, board: Board, now: number) {
+  const recent = `最近 ${timeAgo(novel.lastTs, now)}`;
+  if (board === "recommend") {
+    return `推薦 ${novel.postCount} · ${novel.pushTotal} 推 · ${recent}`;
+  }
+  if (board === "discuss") {
+    return `討論 ${novel.postCount} · ${novel.pushTotal} 推 · ${recent}`;
+  }
+  return (
+    <>
+      {novel.recommendCount > 0 && <>推薦 {novel.recommendCount} · </>}
+      {novel.postCount} 篇討論 · {novel.pushTotal} 推 · {recent}
+    </>
+  );
+}
+
+export function NovelRow({
+  novel,
+  rank,
+  max,
+  now,
+  board = "heat",
+}: {
+  novel: RankedNovel;
+  rank?: number;
+  max: number;
+  now: number;
+  board?: Board;
+}) {
   const pct = Math.max(4, Math.round((novel.score / max) * 100));
   return (
     <li>
@@ -26,10 +54,7 @@ export function NovelRow({ novel, rank, max, now }: { novel: RankedNovel; rank?:
               <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">可下載 TXT</span>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {novel.recommendCount > 0 && <>推薦 {novel.recommendCount} · </>}
-            {novel.postCount} 篇討論 · {novel.pushTotal} 推 · 最近 {timeAgo(novel.lastTs, now)}
-          </p>
+          <p className="mt-1 text-sm text-muted">{subtitle(novel, board, now)}</p>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
           </div>

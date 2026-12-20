@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { dateStr } from "@/components/format";
-import { datasetInfo, getNovel, pttUrl } from "@/lib/data";
+import { RunPythonButton } from "@/components/RunPythonButton";
+import { datasetInfo, findLibraryFile, getNovel, listNovelIds, pttUrl } from "@/lib/data";
+import { isStaticSite, withBasePath } from "@/lib/rank";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return listNovelIds().map((id) => ({ id }));
+}
 
 export default async function NovelPage(props: PageProps<"/novel/[id]">) {
   const { id } = await props.params;
@@ -9,6 +17,15 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
   if (!novel) notFound();
   const { updatedAt } = datasetInfo();
   const q = encodeURIComponent(novel.name);
+  const recommendPosts = novel.posts.filter((p) => p.tag === "推薦").length;
+  const discussPosts = novel.posts.filter((p) => p.tag === "討論").length;
+  const libraryFile = novel.hasTxt ? findLibraryFile(novel) : null;
+  const txtName = libraryFile ? libraryFile.split(/[/\\]/).pop() : null;
+  const txtHref = txtName
+    ? isStaticSite()
+      ? withBasePath(`/library/${encodeURIComponent(txtName)}`)
+      : `/api/novels/${encodeURIComponent(novel.id)}/txt`
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
@@ -20,11 +37,13 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
         {novel.aliases.length > 0 && (
           <p className="mt-1 text-sm text-muted">又名／寫法：{novel.aliases.join("、")}</p>
         )}
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <RunPythonButton novelId={novel.id} novelName={novel.name} />
+        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
             ["熱度", Math.round(novel.score)],
-            ["討論文章", novel.postCount],
-            ["推薦文", novel.recommendCount],
+            ["相關文章", novel.postCount],
+            ["推薦文", recommendPosts],
+            ["討論文", discussPosts],
             ["總推文", novel.pushTotal],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border border-border bg-card px-4 py-3">
@@ -40,11 +59,11 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">全本 TXT</h2>
-        {novel.hasTxt ? (
+        {novel.hasTxt && txtHref ? (
           <>
             <p className="mt-1 text-sm text-muted">本站已收錄這本書的全文檔案，可直接下載。</p>
             <a
-              href={`/api/novels/${encodeURIComponent(novel.id)}/txt`}
+              href={txtHref}
               download
               className="mt-4 inline-flex rounded-xl bg-accent px-5 py-2.5 font-medium text-white transition hover:opacity-90"
             >

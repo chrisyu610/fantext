@@ -1,8 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import { postWeight } from "./aggregate";
 import { normalizeKey } from "./normalize";
-import type { Novel, Period, RankedNovel } from "./types";
+import {
+  getNovel as findNovel,
+  getRanking as rankCatalog,
+  searchNovels as searchCatalog,
+  type Catalog,
+} from "./rank";
+import type { Board, Novel, Period, RankedNovel } from "./types";
+
+export { BOARDS, PERIODS, pttUrl } from "./rank";
+export type { Catalog } from "./rank";
 
 interface Dataset {
   updatedAt: number;
@@ -10,14 +18,6 @@ interface Dataset {
   postCount: number;
   novels: Novel[];
 }
-
-const DAY = 86_400_000;
-export const PERIODS: { id: Period; label: string; days: number | null }[] = [
-  { id: "7d", label: "本週", days: 7 },
-  { id: "30d", label: "本月", days: 30 },
-  { id: "90d", label: "近三月", days: 90 },
-  { id: "all", label: "全部", days: null },
-];
 
 const LIBRARY_DIR = path.join(process.cwd(), "library");
 
@@ -27,11 +27,6 @@ function dataset(): Dataset {
     cache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "novels.json"), "utf8")) as Dataset;
   }
   return cache;
-}
-
-export function datasetInfo() {
-  const d = dataset();
-  return { updatedAt: d.updatedAt, generatedAt: d.generatedAt, postCount: d.postCount, novelCount: d.novels.length };
 }
 
 function libraryFiles(): Map<string, string> {
@@ -44,6 +39,29 @@ function libraryFiles(): Map<string, string> {
   return map;
 }
 
+function withLibraryFlags(novels: Novel[]): Novel[] {
+  const lib = libraryFiles();
+  return novels.map((n) => ({
+    ...n,
+    hasTxt: [n.name, ...n.aliases].some((x) => lib.has(normalizeKey(x))),
+  }));
+}
+
+export function getCatalog(): Catalog {
+  const d = dataset();
+  return {
+    updatedAt: d.updatedAt,
+    generatedAt: d.generatedAt,
+    postCount: d.postCount,
+    novels: withLibraryFlags(d.novels),
+  };
+}
+
+export function datasetInfo() {
+  const d = dataset();
+  return { updatedAt: d.updatedAt, generatedAt: d.generatedAt, postCount: d.postCount, novelCount: d.novels.length };
+}
+
 export function findLibraryFile(novel: Novel): string | null {
   const lib = libraryFiles();
   for (const name of [novel.name, ...novel.aliases]) {
@@ -53,64 +71,18 @@ export function findLibraryFile(novel: Novel): string | null {
   return null;
 }
 
-function rankOne(n: Novel, since: number | null, lib: Map<string, string>): RankedNovel | null {
-  const posts = since === null ? n.posts : n.posts.filter((p) => p.ts >= since);
-  if (!posts.length) return null;
-  let score = 0;
-  let pushTotal = 0;
-  let commentTotal = 0;
-  let recommendCount = 0;
-  for (const p of posts) {
-    score += postWeight(p);
-    pushTotal += Math.max(0, p.push);
-    commentTotal += p.comments;
-    if (p.tag === "推薦") recommendCount++;
-  }
-  const hasTxt = [n.name, ...n.aliases].some((x) => lib.has(normalizeKey(x)));
-  return { ...n, posts, hasTxt, score, postCount: posts.length, pushTotal, commentTotal, recommendCount };
-}
-
-export function getRanking(period: Period): RankedNovel[] {
-  const d = dataset();
-  const days = PERIODS.find((p) => p.id === period)?.days ?? null;
-  const since = days === null ? null : d.updatedAt - days * DAY;
-  const lib = libraryFiles();
-  return d.novels
-    .map((n) => rankOne(n, since, lib))
-    .filter((n): n is RankedNovel => n !== null)
-    .sort((a, b) => b.score - a.score);
+export function getRanking(period: Period, board: Board = "heat"): RankedNovel[] {
+  return rankCatalog(getCatalog(), period, board);
 }
 
 export function getNovel(rawId: string): RankedNovel | null {
-  let id = rawId;
-  try {
-    id = decodeURIComponent(rawId);
-  } catch {
-    /* keep raw */
-  }
-  const n = dataset().novels.find((x) => x.id === id || x.id === rawId);
-  return n ? rankOne(n, null, libraryFiles()) : null;
+  return findNovel(getCatalog(), rawId);
 }
 
 export function searchNovels(query: string): RankedNovel[] {
-  const q = normalizeKey(query);
-  if (!q) return [];
-  const lib = libraryFiles();
-  const results: { n: RankedNovel; rel: number }[] = [];
-  for (const novel of dataset().novels) {
-    const names = [novel.name, ...novel.aliases].map(normalizeKey);
-    let rel = 0;
-    if (names.some((k) => k === q)) rel = 4;
-    else if (names.some((k) => k.startsWith(q))) rel = 3;
-    else if (names.some((k) => k.includes(q))) rel = 2;
-    else if (novel.posts.some((p) => normalizeKey(p.title).includes(q))) rel = 1;
-    if (!rel) continue;
-    const ranked = rankOne(novel, null, lib);
-    if (ranked) results.push({ n: ranked, rel });
-  }
-  return results.sort((a, b) => b.rel - a.rel || b.n.score - a.n.score).map((r) => r.n);
+  return searchCatalog(getCatalog(), query);
 }
 
-export function pttUrl(aid: string): string {
-  return `https://www.ptt.cc/bbs/CFantasy/${aid}.html`;
+export function listNovelIds(): string[] {
+  return dataset().novels.map((n) => n.id);
 }

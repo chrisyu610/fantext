@@ -52,6 +52,7 @@ export function getCatalog(): Catalog {
   return {
     updatedAt: d.updatedAt,
     generatedAt: d.generatedAt,
+    rankedAt: Date.now(),
     postCount: d.postCount,
     novels: withLibraryFlags(d.novels),
   };

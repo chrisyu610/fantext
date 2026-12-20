@@ -25,7 +25,7 @@ export function HomeApp({ catalog }: { catalog: Catalog }) {
   const board: Board = BOARDS.some((b) => b.id === boardParam) ? (boardParam as Board) : "heat";
   const boardLabel = BOARDS.find((b) => b.id === board)?.label ?? "綜合";
 
-  const now = catalog.updatedAt;
+  const now = catalog.rankedAt;
   const results = q ? searchNovels(catalog, q) : null;
   const ranking = q ? [] : getRanking(catalog, period, board).slice(0, 100);
   const list = results ?? ranking;

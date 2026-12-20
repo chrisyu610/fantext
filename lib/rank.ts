@@ -5,6 +5,7 @@ import type { Board, Novel, NovelPost, Period, RankedNovel } from "./types";
 export interface Catalog {
   updatedAt: number;
   generatedAt: number;
+  rankedAt: number;
   postCount: number;
   novels: Novel[];
 }
@@ -49,7 +50,7 @@ export function rankOne(n: Novel, since: number | null, board: Board = "heat"): 
 
 export function getRanking(catalog: Catalog, period: Period, board: Board = "heat"): RankedNovel[] {
   const days = PERIODS.find((p) => p.id === period)?.days ?? null;
-  const since = days === null ? null : catalog.updatedAt - days * DAY;
+  const since = days === null ? null : catalog.rankedAt - days * DAY;
   return catalog.novels
     .map((n) => rankOne(n, since, board))
     .filter((n): n is RankedNovel => n !== null)

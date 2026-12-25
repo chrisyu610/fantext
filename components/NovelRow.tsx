@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Board, RankedNovel } from "@/lib/types";
-import { timeAgo } from "./format";
+import { formatWordCount, timeAgo } from "./format";
 
 function subtitle(novel: RankedNovel, board: Board, now: number) {
   const recent = `最近 ${timeAgo(novel.lastTs, now)}`;
@@ -32,6 +32,7 @@ export function NovelRow({
   board?: Board;
 }) {
   const pct = Math.max(4, Math.round((novel.score / max) * 100));
+  const words = formatWordCount(novel);
   return (
     <li>
       <Link
@@ -50,6 +51,9 @@ export function NovelRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="truncate text-base font-semibold group-hover:text-accent sm:text-lg">{novel.name}</h3>
+            {words && (
+              <span className="rounded bg-border/70 px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted">{words}</span>
+            )}
             {novel.hasTxt && (
               <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">可下載 TXT</span>
             )}

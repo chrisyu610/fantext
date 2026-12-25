@@ -7,7 +7,7 @@ import {
   searchNovels as searchCatalog,
   type Catalog,
 } from "./rank";
-import type { Board, Novel, Period, RankedNovel } from "./types";
+import type { Board, BookMeta, Novel, Period, RankedNovel } from "./types";
 
 export { BOARDS, PERIODS, pttUrl } from "./rank";
 export type { Catalog } from "./rank";
@@ -19,6 +19,11 @@ interface Dataset {
   novels: Novel[];
 }
 
+interface MetaDataset {
+  updatedAt: number;
+  books: Record<string, BookMeta>;
+}
+
 const LIBRARY_DIR = path.join(process.cwd(), "library");
 
 let cache: Dataset | null = null;
@@ -27,6 +32,17 @@ function dataset(): Dataset {
     cache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "novels.json"), "utf8")) as Dataset;
   }
   return cache;
+}
+
+let metaCache: MetaDataset | null = null;
+function bookMeta(): MetaDataset {
+  if (!metaCache) {
+    const file = path.join(process.cwd(), "data", "book-meta.json");
+    metaCache = fs.existsSync(file)
+      ? (JSON.parse(fs.readFileSync(file, "utf8")) as MetaDataset)
+      : { updatedAt: 0, books: {} };
+  }
+  return metaCache;
 }
 
 function libraryFiles(): Map<string, string> {
@@ -41,10 +57,23 @@ function libraryFiles(): Map<string, string> {
 
 function withLibraryFlags(novels: Novel[]): Novel[] {
   const lib = libraryFiles();
-  return novels.map((n) => ({
-    ...n,
-    hasTxt: [n.name, ...n.aliases].some((x) => lib.has(normalizeKey(x))),
-  }));
+  const meta = bookMeta().books;
+  return novels.map((n) => {
+    const info = meta[n.id];
+    const ok = info?.status === "ok" ? info : null;
+    return {
+      ...n,
+      hasTxt: [n.name, ...n.aliases].some((x) => lib.has(normalizeKey(x))),
+      wordCount: ok?.wordCount,
+      wordCountLabel: ok?.wordCountLabel,
+      synopsis: ok?.synopsis,
+      latestChapter: ok?.latestChapter,
+      author: ok?.author,
+      serialStatus: ok?.serialStatus,
+      metaSource: ok?.source === "qidian" ? "起點中文網" : undefined,
+      metaUrl: ok?.sourceUrl,
+    };
+  });
 }
 
 export function getCatalog(): Catalog {

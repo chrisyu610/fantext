@@ -25,6 +25,29 @@ export interface Novel {
   firstTs: number;
   lastTs: number;
   hasTxt: boolean;
+  wordCount?: number;
+  wordCountLabel?: string;
+  synopsis?: string;
+  latestChapter?: string;
+  author?: string;
+  serialStatus?: string;
+  metaSource?: string;
+  metaUrl?: string;
+}
+
+export interface BookMeta {
+  status: "ok" | "miss";
+  fetchedAt: number;
+  source?: "qidian";
+  sourceId?: string;
+  sourceUrl?: string;
+  matchedName?: string;
+  author?: string;
+  wordCount?: number;
+  wordCountLabel?: string;
+  synopsis?: string;
+  latestChapter?: string;
+  serialStatus?: string;
 }
 
 export interface RankedNovel extends Novel {

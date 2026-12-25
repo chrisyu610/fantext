@@ -8,8 +8,9 @@
     "build:pages": "node scripts/build-github-pages.mjs",
     "start": "next start -p 4860",
     "lint": "eslint",
-    "crawl": "tsx scripts/crawl.ts && tsx scripts/build-data.ts",
-    "build-data": "tsx scripts/build-data.ts"
+    "crawl": "tsx scripts/crawl.ts && tsx scripts/build-data.ts && tsx scripts/fetch-meta.ts",
+    "build-data": "tsx scripts/build-data.ts",
+    "fetch-meta": "tsx scripts/fetch-meta.ts"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

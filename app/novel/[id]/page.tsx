@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { dateStr } from "@/components/format";
+import { dateStr, formatWordCount } from "@/components/format";
 import { RunPythonButton } from "@/components/RunPythonButton";
 import { datasetInfo, findLibraryFile, getNovel, listNovelIds, pttUrl } from "@/lib/data";
 import { isStaticSite, withBasePath } from "@/lib/rank";
@@ -26,6 +26,7 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
       ? withBasePath(`/library/${encodeURIComponent(txtName)}`)
       : `/api/novels/${encodeURIComponent(novel.id)}/txt`
     : null;
+  const words = formatWordCount(novel);
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
@@ -37,10 +38,16 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
         {novel.aliases.length > 0 && (
           <p className="mt-1 text-sm text-muted">又名／寫法：{novel.aliases.join("、")}</p>
         )}
+        {(novel.author || novel.serialStatus) && (
+          <p className="mt-1 text-sm text-muted">
+            {[novel.author, novel.serialStatus].filter(Boolean).join(" · ")}
+          </p>
+        )}
         <RunPythonButton novelId={novel.id} novelName={novel.name} />
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
             ["熱度", Math.round(novel.score)],
+            ["字數", words ?? "—"],
             ["相關文章", novel.postCount],
             ["推薦文", recommendPosts],
             ["討論文", discussPosts],
@@ -56,6 +63,36 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
           板上首次出現 {dateStr(novel.firstTs)} · 最近討論 {dateStr(novel.lastTs)}
         </p>
       </header>
+
+      <section className="mb-6 rounded-xl border border-border bg-card p-5">
+        <h2 className="font-semibold">作品簡介</h2>
+        {novel.synopsis ? (
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-foreground/90">{novel.synopsis}</p>
+        ) : (
+          <p className="mt-2 text-sm text-muted">目前還沒對上這本書的正版公開簡介。</p>
+        )}
+        <div className="mt-5 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">最新章節</h3>
+          {novel.latestChapter ? (
+            <p className="mt-1 text-sm">{novel.latestChapter}</p>
+          ) : (
+            <p className="mt-1 text-sm text-muted">目前還沒對上這本書的最新章節名稱。</p>
+          )}
+        </div>
+        {novel.metaUrl && (
+          <p className="mt-4 text-xs text-muted">
+            書目資料來源：
+            <a
+              href={novel.metaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-1 text-accent hover:underline"
+            >
+              {novel.metaSource ?? "正版平台"} ↗
+            </a>
+          </p>
+        )}
+      </section>
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">全本 TXT</h2>

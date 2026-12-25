@@ -1,0 +1,43 @@
+name: Daily refresh book metadata
+
+on:
+  schedule:
+    # 04:00 Asia/Taipei
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: daily-book-meta
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run fetch-meta
+      - name: Commit book metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/book-meta.json
+          if git diff --cached --quiet; then
+            echo "No book metadata changes"
+          else
+            git commit -m "chore: refresh novel word counts and chapters"
+            git push
+          fi
+      - name: Redeploy GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main

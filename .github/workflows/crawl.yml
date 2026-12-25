@@ -17,7 +17,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,9 +25,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run crawl
+      - name: Crawl rankings
+        run: npx tsx scripts/crawl.ts && npx tsx scripts/build-data.ts
       - name: Check crawled data is fresh
         run: node scripts/check-freshness.mjs
+      - name: Refresh word counts and chapters
+        id: meta
+        continue-on-error: true
+        run: npm run fetch-meta
       - name: Commit ranking data
         run: |
           git config user.name "github-actions[bot]"
@@ -43,3 +48,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
+      - name: Fail if metadata refresh failed
+        if: steps.meta.outcome == 'failure'
+        run: exit 1

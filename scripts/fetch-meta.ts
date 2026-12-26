@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { lookupQidianMeta } from "../lib/qidian-meta";
+import { extractName, parseTitle } from "../lib/extract";
+import { lookupOfficialMeta } from "../lib/official-meta";
 import type { BookMeta, Novel } from "../lib/types";
 
 interface Dataset {
@@ -58,12 +59,34 @@ async function main() {
       return;
     }
     try {
-      const result = await lookupQidianMeta([novel.name, ...novel.aliases]);
+      const extraNames = novel.posts
+        .map((post) => {
+          const parsed = parseTitle(post.title);
+          if (!parsed) return null;
+          if (parsed.tag === "實況") {
+            const body = parsed.body.replace(/\s+\d+\s*[章回卷集話].*$/, "").replace(/\s*[\d]+$/, "").trim();
+            if (body.length >= 2 && body.length <= 26) return body;
+          }
+          return extractName(parsed.tag, parsed.body);
+        })
+        .filter((name): name is string => Boolean(name));
+      let progress = 0;
+      for (const post of novel.posts) {
+        const labeled = post.title.match(/(\d{2,5})\s*[章回]/);
+        const attached = post.title.match(/[^\d\s](\d{3,5})\s*$/);
+        const attachedNum = Number(attached?.[1] ?? 0);
+        const n = Number(labeled?.[1] ?? (attachedNum >= 1900 && attachedNum <= 2100 ? 0 : attachedNum));
+        if (n > progress) progress = n;
+      }
+      const result = await lookupOfficialMeta([novel.name, ...novel.aliases, ...extraNames], progress);
       meta.books[novel.id] = result;
       fetched++;
       if (result.status === "ok") hits++;
       else misses++;
-      const label = result.status === "ok" ? `${result.wordCountLabel ?? ""} ${result.latestChapter ?? ""}`.trim() : "miss";
+      const label =
+        result.status === "ok"
+          ? `${result.source ?? ""} ${result.wordCountLabel ?? ""} ${result.latestChapter ?? ""}`.trim()
+          : "miss";
       console.log(`[${index + 1}/${targets.length}] ${novel.name} -> ${label}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

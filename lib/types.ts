@@ -38,7 +38,7 @@ export interface Novel {
 export interface BookMeta {
   status: "ok" | "miss";
   fetchedAt: number;
-  source?: "qidian";
+  source?: "qidian" | "fanqie" | "zongheng";
   sourceId?: string;
   sourceUrl?: string;
   matchedName?: string;

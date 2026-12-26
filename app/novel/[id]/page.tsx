@@ -115,6 +115,8 @@ export default async function NovelPage(props: PageProps<"/novel/[id]">) {
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
               {[
                 ["起點中文網", `https://www.qidian.com/so/${q}.html`],
+                ["番茄小說", `https://fanqienovel.com/search/${q}`],
+                ["縱橫中文網", `https://search.zongheng.com/search/book?keyword=${q}`],
                 ["晉江文學城", `https://www.jjwxc.net/search.php?kw=${q}`],
                 ["Readmoo", `https://readmoo.com/search/keyword?q=${q}`],
                 ["Google 搜尋", `https://www.google.com/search?q=${q}+小說`],

@@ -130,7 +130,7 @@ export function HomeApp({ catalog }: { catalog: Catalog }) {
           資料來源：PTT CFantasy 板公開文章標題與推文數，共 {catalog.postCount.toLocaleString()} 篇，最新到 {dateStr(catalog.updatedAt)}。
           綜合熱度 = 各篇文章（推薦 ×3、討論 ×2、實況 ×1）以推文與回應數加權後加總；推薦榜／討論榜只統計對應標籤；嘗毒等負面標籤不計入。
         </p>
-        <p className="mt-2">本站不存放未經授權的小說全文，請支持作者與正版平台。字數、簡介與最新章節取自起點中文網公開書目，僅供對照。</p>
+        <p className="mt-2">本站不存放未經授權的小說全文，請支持作者與正版平台。字數、簡介與最新章節取自起點、番茄、縱橫等正版平台公開書目，僅供對照。</p>
       </footer>
     </div>
   );

@@ -10,9 +10,9 @@ const PAGE_CONTEXT =
   /<script id="vite-plugin-ssr_pageContext" type="application\/json">([\s\S]*?)<\/script>/;
 
 const QIDIAN_BOOK_ID =
-  /(?:book\.qidian\.com\/info\/|(?:www\.|m\.)?qidian\.com\/book\/)(\d{5,})/g;
+  /(?:book\.qidian\.com\/info\/|(?:www\.|m\.)?qidian\.com\/(?:book|chapter)\/)(\d{5,})/g;
 
-interface QidianRecord {
+export interface QidianRecord {
   bName?: string;
   bAuth?: string;
   cnt?: string;
@@ -59,7 +59,7 @@ export function parseQidianSearchHtml(html: string): QidianRecord[] {
   return json.pageContext?.pageProps?.pageData?.bookInfo?.records ?? [];
 }
 
-function metaKey(input: string): string {
+export function metaKey(input: string): string {
   return normalizeKey(toSimplified(input));
 }
 
@@ -81,11 +81,11 @@ function compareKey(input: string): string {
     .replace(/亡靈法師/g, "亡靈巫師");
 }
 
-function sleep(ms: number) {
+export function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function wordCountLabelFromNumber(n: number): string {
+export function wordCountLabelFromNumber(n: number): string {
   if (n >= 10_000) {
     const wan = n / 10_000;
     const digits = wan >= 100 ? 1 : 2;
@@ -94,7 +94,7 @@ function wordCountLabelFromNumber(n: number): string {
   return `${n}字`;
 }
 
-function uniqueNames(names: string[]): string[] {
+export function uniqueNames(names: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const name of names) {
@@ -107,7 +107,7 @@ function uniqueNames(names: string[]): string[] {
   return out;
 }
 
-function expandNames(names: string[]): string[] {
+export function expandNames(names: string[]): string[] {
   const out: string[] = [];
   const add = (value: string) => {
     const trimmed = value.replace(/^[\s:：\-–—~、，,.。]+|[\s:：\-–—~、，,.。]+$/g, "").trim();
@@ -200,7 +200,7 @@ function titleScore(queryKey: string, bookKey: string): number {
   return 0;
 }
 
-function isWeakRecord(cnt: string | undefined, recomendCnt: number | undefined, wordsCnt?: number): boolean {
+export function isWeakRecord(cnt: string | undefined, recomendCnt: number | undefined, wordsCnt?: number): boolean {
   const words = wordsCnt ?? parseWordCount(cnt) ?? 0;
   const rec = recomendCnt ?? 0;
   if (recomendCnt !== undefined && rec < 200 && words > 0 && words < 200_000) return true;
@@ -236,7 +236,7 @@ export function bookMatchesQuery(queryNames: string[], bookName: string | undefi
   return recordScore(expandNames(queryNames), { bName: bookName, bAuth: author }) >= 46;
 }
 
-function searchQueries(names: string[]): string[] {
+export function searchQueries(names: string[]): string[] {
   const queries: string[] = [];
   for (const name of expandNames(names)) {
     const simplified = toSimplified(name).trim();
@@ -253,7 +253,7 @@ function searchQueries(names: string[]): string[] {
   return [...new Set(queries.filter((q) => metaKey(q).length >= 2))].slice(0, 12);
 }
 
-function pickBestMatch(records: QidianRecord[], queryNames: string[]): QidianRecord | null {
+export function pickBestMatch(records: QidianRecord[], queryNames: string[]): QidianRecord | null {
   const names = expandNames(queryNames);
   const hits = records
     .filter((record) => !isWeakRecord(record.cnt, record.recomendCnt))
@@ -411,7 +411,7 @@ async function fetchWebHtml(url: string): Promise<string | null> {
   }
 }
 
-function nearbySupportsQuery(html: string, id: string, queryKey: string): boolean {
+export function nearbySupportsQuery(html: string, id: string, queryKey: string): boolean {
   if (queryKey.length < 8) return false;
   const decoded = html.replace(/\\\//g, "/");
   let from = 0;
@@ -474,7 +474,14 @@ async function lookupByWebSearch(queryNames: string[], fetchedAt: number): Promi
   return null;
 }
 
-export async function lookupQidianMeta(names: string[]): Promise<BookMeta> {
+export async function fetchQidianBookMeta(id: string, fetchedAt = Date.now()): Promise<BookMeta | null> {
+  const info = await fetchBookInfo(id);
+  if (!info) return null;
+  if (isWeakRecord(undefined, undefined, info.wordsCnt)) return null;
+  return toBookMetaFromPage(id, info, fetchedAt);
+}
+
+export async function lookupQidianMeta(names: string[], options?: { web?: boolean }): Promise<BookMeta> {
   const fetchedAt = Date.now();
   const queryNames = uniqueNames(names);
   const queries = searchQueries(queryNames);
@@ -492,8 +499,10 @@ export async function lookupQidianMeta(names: string[]): Promise<BookMeta> {
     }
   }
 
-  const webHit = await lookupByWebSearch(queryNames, fetchedAt);
-  if (webHit) return webHit;
+  if (options?.web !== false) {
+    const webHit = await lookupByWebSearch(queryNames, fetchedAt);
+    if (webHit) return webHit;
+  }
 
   if (!sawSearchPage && lastError) throw lastError;
   return { status: "miss", fetchedAt };

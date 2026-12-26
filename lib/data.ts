@@ -70,7 +70,14 @@ function withLibraryFlags(novels: Novel[]): Novel[] {
       latestChapter: ok?.latestChapter,
       author: ok?.author,
       serialStatus: ok?.serialStatus,
-      metaSource: ok?.source === "qidian" ? "起點中文網" : undefined,
+      metaSource:
+        ok?.source === "qidian"
+          ? "起點中文網"
+          : ok?.source === "fanqie"
+            ? "番茄小說"
+            : ok?.source === "zongheng"
+              ? "縱橫中文網"
+              : undefined,
       metaUrl: ok?.sourceUrl,
     };
   });
